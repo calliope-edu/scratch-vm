@@ -16,13 +16,19 @@
  * detection, no Scratch-Link socket, no error paths back into scratch-vm
  * that would tear down the connection.
  *
- * Protocol (window.parent receives):
+ * Who the host is: framed (Calliope Campus), the page around the editor; on
+ * its own address, the connection widget in the editor's own page
+ * (mini-connection-widget src/host/blocks-in-page.ts), so messages then go to
+ * this window itself. Either way the host's messages come from
+ * `window.parent`, which is this window when not framed.
+ *
+ * Protocol (the host receives):
  *   { type: 'calliope.write',       serviceId, characteristicId, message, encoding, withResponse }
  *   { type: 'calliope.read',        serviceId, characteristicId, reqId }
  *   { type: 'calliope.subscribe',   serviceId, characteristicId }
  *   { type: 'calliope.unsubscribe', serviceId, characteristicId }
  *
- * Iframe receives:
+ * The editor receives:
  *   { type: 'calliope.readResult', reqId, message, encoding }
  *   { type: 'calliope.notify',     serviceId, characteristicId, message, encoding }
  *
@@ -122,15 +128,15 @@ class CalliopeRemote {
     _post(message) {
         if (typeof window === 'undefined') return;
         if (!isFramed()) {
-            // Critical + rare: device I/O cannot reach the host because the
-            // editor isn't running inside a parent frame. Warn loudly rather
-            // than silently dropping every read/write/subscribe.
-            // eslint-disable-next-line no-console
-            console.warn(
-                '[calliopeRemote] _post skipped: not framed ' +
-                `(window.parent===window? ${typeof window !== 'undefined' && window.parent === window}). ` +
-                'No device I/O will reach the host.'
-            );
+            // On its own address: the connection widget in this page is the
+            // host, listening on this window (it ignores messages without our
+            // `source`, and we ignore the ones we sent ourselves).
+            try {
+                window.postMessage(Object.assign({source: SOURCE}, message), window.location.origin);
+            } catch (e) {
+                // eslint-disable-next-line no-console
+                console.warn('[calliopeRemote] postMessage failed', e);
+            }
             return;
         }
         const origin = parentOriginFromSearch();
