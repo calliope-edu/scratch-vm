@@ -3,9 +3,11 @@
 # builds it onto build-dev; its next tag takes it live. This fork has no tags
 # of its own.
 #
-# The commit is pushed with a token of the Calliope GitHub App (organisation
-# variable CALLIOPE_BOT_APP_ID, organisation secret CALLIOPE_BOT_PRIVATE_KEY),
-# so that it starts the app's build: a push with GITHUB_TOKEN starts nothing.
+# The commit is pushed with a token of the GitHub App "Calliope builds"
+# (repository variable CALLIOPE_BUILDS_APP_ID, repository secret
+# CALLIOPE_BUILDS_APP_KEY, as in calliope-ui), so that it starts the app's
+# build: a push with GITHUB_TOKEN starts nothing. The App needs Contents: read
+# and write and must be installed on the app's repository.
 #
 # The plan behind this: calliope-campus docs/design/2026-editor-channels.md,
 # "Library forks".
@@ -41,10 +43,11 @@ jobs:
         id: token
         uses: actions/create-github-app-token@v2
         with:
-          app-id: ${{ vars.CALLIOPE_BOT_APP_ID }}
-          private-key: ${{ secrets.CALLIOPE_BOT_PRIVATE_KEY }}
+          app-id: ${{ vars.CALLIOPE_BUILDS_APP_ID }}
+          private-key: ${{ secrets.CALLIOPE_BUILDS_APP_KEY }}
           owner: calliope-edu
           repositories: ${{ matrix.app }}
+          permission-contents: write
 
       - uses: actions/checkout@v4
         with:
